@@ -1,67 +1,29 @@
-pipeline {
-    agent any
+post {
+    success {
+        emailext(
+            subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """
+Build SUCCESSFUL
 
-    tools {
-        maven 'Maven3'
-    }
-
-    options {
-        skipStagesAfterUnstable()
-    }
-
-    stages {
-        stage('Build') {
-            steps {
-                sh 'mvn -B -DskipTests clean package'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                sh 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
-            }
-        }
-
-        stage('Deliver') {
-            steps {
-                sh './jenkins/scripts/deliver.sh'
-            }
-        }
-    }
-
-    post {
-        success {
-            emailext(
-                subject: "SUCCESS: Job '${env.JOB_NAME} #${env.BUILD_NUMBER}'",
-                body: """
-Build SUCCESSFUL ✅
-
-Job: ${env.JOB_NAME}
+Job Name: ${env.JOB_NAME}
 Build Number: ${env.BUILD_NUMBER}
 Build URL: ${env.BUILD_URL}
 """,
-                to: "jshravani985@gmail.com"
-            )
-        }
+            to: "jshravani985@gmail.com"
+        )
+    }
 
-        failure {
-            emailext(
-                subject: "FAILED: Job '${env.JOB_NAME} #${env.BUILD_NUMBER}'",
-                body: """
-Build FAILED ❌
+    failure {
+        emailext(
+            subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
+            body: """
+Build FAILED
 
-Job: ${env.JOB_NAME}
+Job Name: ${env.JOB_NAME}
 Build Number: ${env.BUILD_NUMBER}
-Check console output:
-${env.BUILD_URL}
+Build URL: ${env.BUILD_URL}
 """,
-                to: "yourmail@gmail.com"
-            )
-        }
+            to: "jshravani985@gmail.com"
+        )
     }
 }
