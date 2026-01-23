@@ -31,7 +31,7 @@ Job: ${env.JOB_NAME}
 Build Number: ${env.BUILD_NUMBER}
 JDK Used: 25
 """,
-                to: 'your_email@gmail.com'
+                to: 'jshravani985@gmail.com'
             )
         }
 
