@@ -21,6 +21,17 @@ pipeline {
             }
         }
 
+        stage('Test Email Notification') {
+            steps {
+                echo 'Testing email notification from Jenkins pipeline'
+                emailext(
+                    subject: "Test Email from Jenkins",
+                    body: "Hello! This is a test email from Jenkins pipeline.",
+                    to: 'jshravani985@gmail.com'
+                )
+            }
+        }
+
         stage('SonarQube Analysis') {
             steps {
                 withSonarQubeEnv('SonarQubeServer') {
