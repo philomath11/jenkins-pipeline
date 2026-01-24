@@ -1,16 +1,8 @@
 pipeline {
     agent any
 
-    // Environment variables
-    environment {
-        // Set JAVA_HOME (use forward slashes)
-        JAVA_HOME = '/usr/bin/java'
-        // Add Java bin to PATH
-        PATH = "${JAVA_HOME}/bin;${env.PATH}"
-    }
-
-    // Maven tool configured in Jenkins (Global Tool Configuration → Maven → Name = M3)
     tools {
+        jdk 'jdk25'
         maven 'Maven3'
     }
 
@@ -18,42 +10,31 @@ pipeline {
 
         stage('Check Versions') {
             steps {
-                echo "Checking Java and Maven versions..."
+                echo 'Checking Java and Maven versions...'
                 sh 'java -version'
-                sh 'mvn --version'
+                sh 'mvn -version'
             }
         }
 
         stage('Checkout Code') {
             steps {
-                git branch: 'main', url: 'https://github.com/svara1410/sonarqube-github-demo/'
+                git branch: 'main',
+                    url: 'https://github.com/philomath11/jenkins-pipeline.git'
             }
         }
 
         stage('Build') {
             steps {
-                echo "Building project with Maven..."
                 sh 'mvn clean package'
             }
         }
 
         stage('SonarQube Analysis') {
             steps {
-                // Use the exact name of your SonarQube server in Jenkins configuration
                 withSonarQubeEnv('SonarQube') {
                     sh 'mvn sonar:sonar'
                 }
             }
-        }
-
-    }
-
-    post {
-        success {
-            echo "Pipeline completed successfully! ✅"
-        }
-        failure {
-            echo "Pipeline failed. ❌ Check the console output."
         }
     }
 }
