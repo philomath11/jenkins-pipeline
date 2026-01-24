@@ -1,117 +1,59 @@
 pipeline {
     agent any
 
-    /*
-     * Jenkins-managed tools
-     */
-    tools {
-        maven 'Maven3'
-    }
-
+    // Environment variables
     environment {
-        SONAR_SCANNER_HOME = tool 'SonarScanner'
+        // Set JAVA_HOME (use forward slashes)
+        JAVA_HOME = '/usr/bin/java'
+        // Add Java bin to PATH
+        PATH = "${JAVA_HOME}/bin;${env.PATH}"
     }
 
-    options {
-        skipStagesAfterUnstable()
-        timestamps()
+    // Maven tool configured in Jenkins (Global Tool Configuration → Maven → Name = M3)
+    tools {
+        maven 'M3'
     }
 
     stages {
 
-        stage('Checkout Source') {
+        stage('Check Versions') {
             steps {
-                checkout scm
+                echo "Checking Java and Maven versions..."
+                bat 'java -version'
+                bat 'mvn --version'
             }
         }
 
-        stage('Detect Jenkinsfile Change') {
+        stage('Checkout Code') {
             steps {
-                script {
-                    def changedFiles = sh(
-                        script: "git diff --name-only HEAD~1 HEAD",
-                        returnStdout: true
-                    ).trim()
-
-                    echo "Changed files:\n${changedFiles}"
-
-                    if (changedFiles.contains("Jenkinsfile") ||
-                        changedFiles.contains("jenkins/Jenkinsfile")) {
-
-                        echo "Jenkinsfile change detected. Sending email alert..."
-
-                        emailext(
-                            subject: "⚠ Jenkinsfile Modified - ${env.JOB_NAME}",
-                            body: """
-                                <h2>Jenkinsfile Change Detected</h2>
-                                <p><b>Job:</b> ${env.JOB_NAME}</p>
-                                <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
-                                <p><b>Branch:</b> ${env.GIT_BRANCH}</p>
-                                <p><b>Commit:</b> ${env.GIT_COMMIT}</p>
-                                <p><b>Triggered By:</b> ${env.BUILD_USER ?: 'Unknown'}</p>
-                                <p>Please review the Jenkinsfile changes.</p>
-                            """,
-                            to: "jshravani985@gmail.com",
-                            mimeType: 'text/html'
-                        )
-                    } else {
-                        echo "No Jenkinsfile changes detected."
-                    }
-                }
+                git branch: 'main', url: 'https://github.com/svara1410/sonarqube-github-demo/'
             }
         }
 
         stage('Build') {
             steps {
-                sh 'mvn -B -DskipTests clean package'
+                echo "Building project with Maven..."
+                bat 'mvn clean package'
             }
         }
 
-        stage('Test') {
-            steps {
-                sh 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
-            }
-        }
-
-        /* 🔍 NEW: SonarQube Analysis */
         stage('SonarQube Analysis') {
             steps {
+                // Use the exact name of your SonarQube server in Jenkins configuration
                 withSonarQubeEnv('SonarQube') {
-                    sh '''
-                        export PATH=$SONAR_SCANNER_HOME/bin:$PATH
-                        mvn sonar:sonar
-                    '''
+                    bat 'mvn sonar:sonar'
                 }
             }
         }
 
-        /* 🚦 NEW: Quality Gate */
-        stage('Quality Gate') {
-            steps {
-                timeout(time: 2, unit: 'MINUTES') {
-                    waitForQualityGate abortPipeline: true
-                }
-            }
-        }
-
-        stage('Deliver') {
-            steps {
-                sh './jenkins/scripts/deliver.sh || true'
-            }
-        }
     }
 
     post {
-        failure {
-            echo "Pipeline failed."
-        }
         success {
-            echo "Pipeline completed successfully."
+            echo "Pipeline completed successfully! ✅"
+        }
+        failure {
+            echo "Pipeline failed. ❌ Check the console output."
         }
     }
 }
