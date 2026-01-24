@@ -1,17 +1,69 @@
 pipeline {
     agent any
 
+    /*
+     * Jenkins-managed tools
+     */
     tools {
-        jdk 'jdk25'
-        maven 'maven3'
-        sonarScanner 'SonarScanner'
+        maven 'Maven3'
+    }
+
+    environment {
+        SONAR_SCANNER_HOME = tool 'SonarScanner'
+    }
+
+    options {
+        skipStagesAfterUnstable()
+        timestamps()
     }
 
     stages {
+
+        stage('Checkout Source') {
+            steps {
+                checkout scm
+            }
+        }
+
+        stage('Detect Jenkinsfile Change') {
+            steps {
+                script {
+                    def changedFiles = sh(
+                        script: "git diff --name-only HEAD~1 HEAD",
+                        returnStdout: true
+                    ).trim()
+
+                    echo "Changed files:\n${changedFiles}"
+
+                    if (changedFiles.contains("Jenkinsfile") ||
+                        changedFiles.contains("jenkins/Jenkinsfile")) {
+
+                        echo "Jenkinsfile change detected. Sending email alert..."
+
+                        emailext(
+                            subject: "⚠ Jenkinsfile Modified - ${env.JOB_NAME}",
+                            body: """
+                                <h2>Jenkinsfile Change Detected</h2>
+                                <p><b>Job:</b> ${env.JOB_NAME}</p>
+                                <p><b>Build Number:</b> ${env.BUILD_NUMBER}</p>
+                                <p><b>Branch:</b> ${env.GIT_BRANCH}</p>
+                                <p><b>Commit:</b> ${env.GIT_COMMIT}</p>
+                                <p><b>Triggered By:</b> ${env.BUILD_USER ?: 'Unknown'}</p>
+                                <p>Please review the Jenkinsfile changes.</p>
+                            """,
+                            to: "jshravani985@gmail.com",
+                            mimeType: 'text/html'
+                        )
+                    } else {
+                        echo "No Jenkinsfile changes detected."
+                    }
+                }
+            }
+        }
+
         stage('Build') {
             steps {
-                sh 'java -version'
-                sh 'mvn clean package'
+                sh 'mvn -B -DskipTests clean package'
             }
         }
 
@@ -19,32 +71,26 @@ pipeline {
             steps {
                 sh 'mvn test'
             }
-        }
-
-        stage('Test Email Notification') {
-            steps {
-                echo 'Testing email notification from Jenkins pipeline'
-                emailext(
-                    subject: "Test Email from Jenkins",
-                    body: "Hello! This is a test email from Jenkins pipeline.",
-                    to: 'jshravani985@gmail.com'
-                )
+            post {
+                always {
+                    junit 'target/surefire-reports/*.xml'
+                }
             }
         }
 
+        /* 🔍 NEW: SonarQube Analysis */
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQubeServer') {
+                withSonarQubeEnv('SonarQube') {
                     sh '''
-                    sonar-scanner \
-                    -Dsonar.projectKey=sqa_34edcc85b735efc1305a67198783199fa8a05cd8 \
-                    -Dsonar.projectName=SonarQube \
-                    -Dsonar.sources=.
+                        export PATH=$SONAR_SCANNER_HOME/bin:$PATH
+                        mvn sonar:sonar
                     '''
                 }
             }
         }
 
+        /* 🚦 NEW: Quality Gate */
         stage('Quality Gate') {
             steps {
                 timeout(time: 2, unit: 'MINUTES') {
@@ -52,29 +98,20 @@ pipeline {
                 }
             }
         }
+
+        stage('Deliver') {
+            steps {
+                sh './jenkins/scripts/deliver.sh || true'
+            }
+        }
     }
 
     post {
-        success {
-            emailext(
-                subject: "SUCCESS: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                body: """Build Successful
-
-Job: ${env.JOB_NAME}
-Build Number: ${env.BUILD_NUMBER}
-JDK Used: 25
-Console: ${env.BUILD_URL}console
-""",
-                to: 'jshravani985@gmail.com'
-            )
-        }
-
         failure {
-            emailext(
-                subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                body: "Build failed. Please check Jenkins console output: ${env.BUILD_URL}console",
-                to: 'jshravani985@gmail.com'
-            )
+            echo "Pipeline failed."
+        }
+        success {
+            echo "Pipeline completed successfully."
         }
     }
 }
