@@ -23,13 +23,21 @@ pipeline {
 
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQubeServer') { // Use your exact Jenkins SonarQube name
+                withSonarQubeEnv('SonarQubeServer') {
                     sh '''
                     sonar-scanner \
                     -Dsonar.projectKey=sqa_34edcc85b735efc1305a67198783199fa8a05cd8 \
                     -Dsonar.projectName=SonarQube \
                     -Dsonar.sources=.
                     '''
+                }
+            }
+        }
+
+        stage('Quality Gate') {
+            steps {
+                timeout(time: 2, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
                 }
             }
         }
@@ -44,6 +52,7 @@ pipeline {
 Job: ${env.JOB_NAME}
 Build Number: ${env.BUILD_NUMBER}
 JDK Used: 25
+Console: ${env.BUILD_URL}console
 """,
                 to: 'jshravani985@gmail.com'
             )
@@ -52,7 +61,7 @@ JDK Used: 25
         failure {
             emailext(
                 subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
-                body: "Build failed. Please check Jenkins console output.",
+                body: "Build failed. Please check Jenkins console output: ${env.BUILD_URL}console",
                 to: 'jshravani985@gmail.com'
             )
         }
