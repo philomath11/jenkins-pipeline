@@ -19,8 +19,8 @@ pipeline {
         stage('Check Versions') {
             steps {
                 echo "Checking Java and Maven versions..."
-                bat 'java -version'
-                bat 'mvn --version'
+                sh 'java -version'
+                sh 'mvn --version'
             }
         }
 
@@ -33,7 +33,7 @@ pipeline {
         stage('Build') {
             steps {
                 echo "Building project with Maven..."
-                bat 'mvn clean package'
+                sh 'mvn clean package'
             }
         }
 
@@ -41,7 +41,7 @@ pipeline {
             steps {
                 // Use the exact name of your SonarQube server in Jenkins configuration
                 withSonarQubeEnv('SonarQube') {
-                    bat 'mvn sonar:sonar'
+                    sh 'mvn sonar:sonar'
                 }
             }
         }
