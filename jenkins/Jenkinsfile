@@ -24,7 +24,7 @@ pipeline {
                 withSonarQubeEnv('SonarQube') {
                     bat '''
                     sonar-scanner ^
-                    -Dsonar.projectKey=squ_43c71329a40b948fd2e855ae17bacb179aa37c3c ^
+                    -Dsonar.projectKey=sqa_34edcc85b735efc1305a67198783199fa8a05cd8 ^
                     -Dsonar.projectName=SonarQube ^
                     -Dsonar.sources=.
                     '''
