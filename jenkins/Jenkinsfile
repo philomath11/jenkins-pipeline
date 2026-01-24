@@ -11,7 +11,7 @@ pipeline {
 
     // Maven tool configured in Jenkins (Global Tool Configuration → Maven → Name = M3)
     tools {
-        maven 'M3'
+        maven 'Maven3'
     }
 
     stages {
