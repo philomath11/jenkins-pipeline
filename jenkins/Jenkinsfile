@@ -4,6 +4,7 @@ pipeline {
     tools {
         jdk 'jdk25'
         maven 'maven3'
+        sonarScanner 'SonarScanner'
     }
 
     stages {
@@ -19,13 +20,14 @@ pipeline {
                 sh 'mvn test'
             }
         }
+
         stage('SonarQube Analysis') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    bat '''
-                    sonar-scanner ^
-                    -Dsonar.projectKey=sqa_34edcc85b735efc1305a67198783199fa8a05cd8 ^
-                    -Dsonar.projectName=SonarQube ^
+                withSonarQubeEnv('SonarQubeServer') { // Use your exact Jenkins SonarQube name
+                    sh '''
+                    sonar-scanner \
+                    -Dsonar.projectKey=sqa_34edcc85b735efc1305a67198783199fa8a05cd8 \
+                    -Dsonar.projectName=SonarQube \
                     -Dsonar.sources=.
                     '''
                 }
@@ -51,7 +53,7 @@ JDK Used: 25
             emailext(
                 subject: "FAILED: ${env.JOB_NAME} #${env.BUILD_NUMBER}",
                 body: "Build failed. Please check Jenkins console output.",
-                to: 'your_email@gmail.com'
+                to: 'jshravani985@gmail.com'
             )
         }
     }
